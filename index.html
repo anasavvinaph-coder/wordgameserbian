@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Serbian Word Sort</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Colors match the previous "Parts of Speech" game */
+            --noun: #42A5F5;      /* Blue */
+            --noun-dark: #1E88E5;
+            --adj: #AB47BC;       /* Purple */
+            --adj-dark: #7B1FA2;
+            --verb: #FF7043;      /* Orange */
+            --verb-dark: #E64A19;
+            
+            --bg-app: #F3E5F5;
+            --text-color: #37474F;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #E1BEE7 0%, #F3E5F5 100%);
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 500px;
+            height: 100%;
+            max-height: 900px;
+            background-color: white;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        /* --- HEADER --- */
+        header {
+            padding: 10px 20px;
+            background: white;
+            border-bottom: 2px solid #E0E0E0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+            height: 65px;
+            flex-shrink: 0;
+        }
+
+        .stat-box { display: flex; flex-direction: column; align-items: center; }
+        .stat-label { font-size: 0.75rem; color: #90A4AE; font-weight: 800; text-transform: uppercase; }
+        .stat-value { font-size: 1.5rem; color: var(--text-color); font-weight: 900; line-height: 1; }
+
+        /* --- GAME AREA --- */
+        #game-area {
+            flex-grow: 1;
+            position: relative;
+            background: #F3E5F5;
+            overflow: hidden;
+            border-bottom: 2px solid #E0E0E0;
+        }
+
+        /* Falling Card */
+        #falling-item {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            top: -200px;
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            width: 260px;
+            padding: 15px 20px;
+            background: white;
+            border-radius: 25px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+            z-index: 5;
+            border: 4px solid #fff;
+        }
+
+        #word-icon { font-size: 3rem; line-height: 1; }
+        #word-text { 
+            font-size: 1.8rem; 
+            font-weight: 900; 
+            color: #333; 
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* --- CONTROLS --- */
+        .control-bar {
+            padding: 10px;
+            background: white;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .btn-3d {
+            border: none;
+            outline: none;
+            cursor: pointer;
+            border-radius: 12px;
+            font-family: 'Nunito', sans-serif;
+            font-weight: 900;
+            color: white;
+            transition: transform 0.1s;
+            position: relative;
+            user-select: none;
+        }
+
+        .btn-control {
+            padding: 10px 0;
+            font-size: 0.9rem;
+            width: 120px;
+            text-transform: uppercase;
+        }
+
+        .btn-pause { background-color: #FFB74D; box-shadow: 0 4px 0 #F57C00; }
+        .btn-stop { background-color: #E57373; box-shadow: 0 4px 0 #D32F2F; }
+        
+        .btn-3d:active {
+            transform: translateY(4px);
+            box-shadow: none !important;
+        }
+
+        /* --- BINS GRID (3 Equal Columns) --- */
+        #bins-grid {
+            padding: 15px;
+            background: white;
+            display: flex;
+            gap: 10px;
+            padding-bottom: 25px;
+            flex-shrink: 0;
+        }
+
+        .bin-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+            height: 90px;
+            border-radius: 15px;
+        }
+
+        .bin-label { font-size: 1rem; text-transform: uppercase; margin-top: 5px; }
+        .bin-icon { font-size: 1.8rem; }
+
+        /* Serbian Category Colors */
+        .b-noun { background: var(--noun); box-shadow: 0 5px 0 var(--noun-dark); }
+        .b-adj { background: var(--adj); box-shadow: 0 5px 0 var(--adj-dark); }
+        .b-verb { background: var(--verb); box-shadow: 0 5px 0 var(--verb-dark); }
+
+        /* --- OVERLAYS --- */
+        .overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(255, 255, 255, 0.98);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .hidden { display: none !important; }
+
+        h1 { font-size: 2.5rem; color: #37474F; margin-bottom: 5px; line-height: 1; }
+        p { color: #78909C; font-size: 1.1rem; font-weight: 700; }
+
+        .speed-selector {
+            display: flex;
+            gap: 8px;
+            margin: 20px 0 30px 0;
+            background: #ECEFF1;
+            padding: 5px;
+            border-radius: 14px;
+        }
+        .speed-btn {
+            padding: 12px 20px;
+            color: #90A4AE;
+            border-radius: 10px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 1rem;
+        }
+        .speed-btn.selected {
+            background: white;
+            color: #AB47BC;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .btn-menu {
+            width: 220px;
+            height: 65px;
+            margin: 10px 0;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-big-start { background: #66BB6A; box-shadow: 0 6px 0 #43A047; }
+        .btn-menu-resume { background: #FFB74D; box-shadow: 0 6px 0 #F57C00; }
+        .btn-menu-exit { background: #E57373; box-shadow: 0 6px 0 #D32F2F; }
+
+        .pause-score-box {
+            background: #F3E5F5;
+            padding: 20px 40px;
+            border-radius: 20px;
+            margin-bottom: 25px;
+            border: 2px solid #E1BEE7;
+        }
+        .pause-score-label { font-size: 1rem; color: #7B1FA2; text-transform: uppercase; margin-bottom: 5px; display: block;}
+        .pause-score-number { font-size: 3.5rem; color: #43A047; font-weight: 900; line-height: 1; display: block;}
+
+        .feedback-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s;
+            z-index: 20;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    
+    <!-- HEADER -->
+    <header>
+        <div class="stat-box">
+            <span class="stat-label">Time</span>
+            <span class="stat-value" id="time-display">60</span>
+        </div>
+        <div class="stat-box">
+            <span class="stat-label">Score</span>
+            <span class="stat-value" style="color:#66BB6A" id="score-display">0</span>
+        </div>
+    </header>
+
+    <!-- GAME AREA -->
+    <div id="game-area">
+        <div id="feedback-layer" class="feedback-overlay"></div>
+        <!-- Falling Item -->
+        <div id="falling-item">
+            <div id="word-icon">🍎</div>
+            <div id="word-text">JABUKA</div>
+        </div>
+    </div>
+
+    <!-- CONTROL BAR -->
+    <div class="control-bar">
+        <button class="btn-3d btn-control btn-pause" onclick="togglePause()">⏸ Pause</button>
+        <button class="btn-3d btn-control btn-stop" onclick="stopGame()">⏹ Stop</button>
+    </div>
+
+    <!-- BINS GRID (SERBIAN) -->
+    <div id="bins-grid">
+        <button class="btn-3d bin-btn b-noun" onclick="handleSort('noun')">
+            <span class="bin-icon">🏠</span>
+            <span class="bin-label">Imenica</span>
+        </button>
+        <button class="btn-3d bin-btn b-adj" onclick="handleSort('adj')">
+            <span class="bin-icon">✨</span>
+            <span class="bin-label">Pridev</span>
+        </button>
+        <button class="btn-3d bin-btn b-verb" onclick="handleSort('verb')">
+            <span class="bin-icon">🏃</span>
+            <span class="bin-label">Glagol</span>
+        </button>
+    </div>
+
+    <!-- START SCREEN -->
+    <div id="start-screen" class="overlay">
+        <div style="font-size: 5rem; margin-bottom: 10px;">🇷🇸</div>
+        <h1>Serbian Sort</h1>
+        <p>Imenica, Pridev, ili Glagol?</p>
+        
+        <div class="speed-selector">
+            <div class="speed-btn selected" onclick="selectSpeed(1, this)">Slow</div>
+            <div class="speed-btn" onclick="selectSpeed(2, this)">Normal</div>
+            <div class="speed-btn" onclick="selectSpeed(3, this)">Fast</div>
+        </div>
+
+        <button class="btn-3d btn-menu btn-big-start" onclick="startGame()">PLAY</button>
+    </div>
+
+    <!-- PAUSE SCREEN -->
+    <div id="pause-screen" class="overlay hidden">
+        <h1>Paused ⏸</h1>
+        
+        <div class="pause-score-box">
+            <span class="pause-score-label">Current Score</span>
+            <span class="pause-score-number" id="pause-score-val">0</span>
+        </div>
+        
+        <button class="btn-3d btn-menu btn-menu-resume" onclick="togglePause()">Resume</button>
+        <button class="btn-3d btn-menu btn-menu-exit" onclick="stopGame()">Exit</button>
+    </div>
+
+    <!-- GAME OVER SCREEN -->
+    <div id="game-over-screen" class="overlay hidden">
+        <h1 style="color:#66BB6A">Time's Up!</h1>
+        <div style="font-size: 6rem; margin: 10px 0;" id="final-emoji">🏆</div>
+        <h2>Score: <span id="final-score">0</span></h2>
+        <p id="final-msg">Bravo!</p>
+        <br>
+        <button class="btn-3d btn-menu btn-big-start" onclick="resetToMenu()">Menu</button>
+    </div>
+
+</div>
+
+<script>
+    /* 
+       --- SERBIAN WORD DATABASE --- 
+       noun = Imenica
+       adj = Pridev
+       verb = Glagol
+    */
+    const WORDS_DB = [
+        // IMENICE (Nouns)
+        { w: "Jabuka", t: "noun", e: "🍎" },
+        { w: "Pas", t: "noun", e: "🐶" },
+        { w: "Mačka", t: "noun", e: "🐱" },
+        { w: "Auto", t: "noun", e: "🚗" },
+        { w: "Kuća", t: "noun", e: "🏠" },
+        { w: "Drvo", t: "noun", e: "🌳" },
+        { w: "Knjiga", t: "noun", e: "📖" },
+        { w: "Lopta", t: "noun", e: "⚽" },
+        { w: "Sunce", t: "noun", e: "☀️" },
+        { w: "Mesec", t: "noun", e: "🌙" },
+        { w: "Škola", t: "noun", e: "🏫" },
+        { w: "Učitelj", t: "noun", e: "👨‍🏫" },
+        { w: "Telefon", t: "noun", e: "📱" },
+        { w: "Voda", t: "noun", e: "💧" },
+        { w: "Riba", t: "noun", e: "🐟" },
+        { w: "Krevet", t: "noun", e: "🛏️" },
+        { w: "Vrata", t: "noun", e: "🚪" },
+        { w: "Autobus", t: "noun", e: "🚌" },
+        { w: "Cvet", t: "noun", e: "🌻" },
+        { w: "Pica", t: "noun", e: "🍕" },
+        { w: "Sladoled", t: "noun", e: "🍦" },
+        { w: "Kompjuter", t: "noun", e: "💻" },
+        { w: "Olovka", t: "noun", e: "✏️" },
+        { w: "Torba", t: "noun", e: "🎒" },
+        { w: "Ptica", t: "noun", e: "🐦" },
+
+        // PRIDEVI (Adjectives)
+        { w: "Srećan", t: "adj", e: "😄" },
+        { w: "Tužan", t: "adj", e: "😢" },
+        { w: "Veliki", t: "adj", e: "🐘" },
+        { w: "Mali", t: "adj", e: "🐜" },
+        { w: "Brz", t: "adj", e: "🐆" },
+        { w: "Spor", t: "adj", e: "🐢" },
+        { w: "Crven", t: "adj", e: "🔴" },
+        { w: "Plav", t: "adj", e: "🔵" },
+        { w: "Vruć", t: "adj", e: "🔥" },
+        { w: "Hladan", t: "adj", e: "❄️" },
+        { w: "Visok", t: "adj", e: "🦒" },
+        { w: "Jak", t: "adj", e: "💪" },
+        { w: "Čist", t: "adj", e: "✨" },
+        { w: "Prljav", t: "adj", e: "💩" },
+        { w: "Star", t: "adj", e: "👴" },
+        { w: "Mlad", t: "adj", e: "👶" },
+        { w: "Bogat", t: "adj", e: "💰" },
+        { w: "Smešan", t: "adj", e: "🤡" },
+        { w: "Ljut", t: "adj", e: "😡" },
+        { w: "Sladak", t: "adj", e: "🍬" },
+        { w: "Dobar", t: "adj", e: "👍" },
+        { w: "Loš", t: "adj", e: "👎" },
+        { w: "Lep", t: "adj", e: "🦋" },
+        { w: "Ružan", t: "adj", e: "👺" },
+
+        // GLAGOLI (Verbs)
+        { w: "Trčati", t: "verb", e: "🏃" },
+        { w: "Skakati", t: "verb", e: "🦘" },
+        { w: "Spavati", t: "verb", e: "😴" },
+        { w: "Jesti", t: "verb", e: "🍔" },
+        { w: "Piti", t: "verb", e: "🥤" },
+        { w: "Hodati", t: "verb", e: "🚶" },
+        { w: "Igrati", t: "verb", e: "🎮" },
+        { w: "Čitati", t: "verb", e: "📖" },
+        { w: "Pisati", t: "verb", e: "✍️" },
+        { w: "Plivati", t: "verb", e: "🏊" },
+        { w: "Leteti", t: "verb", e: "✈️" },
+        { w: "Pevati", t: "verb", e: "🎤" },
+        { w: "Plesati", t: "verb", e: "💃" },
+        { w: "Kuvati", t: "verb", e: "🍳" },
+        { w: "Plakati", t: "verb", e: "😭" },
+        { w: "Smejati se", t: "verb", e: "🤣" },
+        { w: "Slušati", t: "verb", e: "🎧" },
+        { w: "Gledati", t: "verb", e: "👀" },
+        { w: "Stati", t: "verb", e: "🛑" },
+        { w: "Voziti", t: "verb", e: "🚗" },
+        { w: "Prati", t: "verb", e: "🧼" },
+        { w: "Učiti", t: "verb", e: "📚" },
+        { w: "Raditi", t: "verb", e: "💼" },
+        { w: "Kupiti", t: "verb", e: "🛒" }
+    ];
+
+    /* --- STATE --- */
+    let gameItems = [];
+    let score = 0;
+    let timeLeft = 60;
+    let speedSetting = 1; 
+    let currentSpeed = 1.5; 
+    let isRunning = false;
+    let isPaused = false;
+    
+    let loopId;
+    let timerId;
+    let currentItem = null;
+    let itemY = -250;
+    
+    /* --- DOM ELEMENTS --- */
+    const uiTime = document.getElementById('time-display');
+    const uiScore = document.getElementById('score-display');
+    const pauseScore = document.getElementById('pause-score-val');
+    
+    const elItem = document.getElementById('falling-item');
+    const elWord = document.getElementById('word-text');
+    const elIcon = document.getElementById('word-icon');
+    const elGameArea = document.getElementById('game-area');
+    const elFeedback = document.getElementById('feedback-layer');
+    
+    const screenStart = document.getElementById('start-screen');
+    const screenPause = document.getElementById('pause-screen');
+    const screenOver = document.getElementById('game-over-screen');
+
+    /* --- FUNCTIONS --- */
+    function selectSpeed(lvl, btn) {
+        speedSetting = lvl;
+        document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+    }
+
+    function generateQueue() {
+        gameItems = [];
+        for(let i=0; i<1000; i++) {
+            const r = WORDS_DB[Math.floor(Math.random() * WORDS_DB.length)];
+            gameItems.push(r);
+        }
+    }
+
+    function startGame() {
+        screenStart.classList.add('hidden');
+        screenOver.classList.add('hidden');
+        screenPause.classList.add('hidden');
+        
+        score = 0;
+        timeLeft = 60;
+        isRunning = true;
+        isPaused = false;
+        
+        // Speed settings
+        if(speedSetting === 1) currentSpeed = 1.5; 
+        else if(speedSetting === 2) currentSpeed = 4.0; 
+        else currentSpeed = 8.0; 
+
+        uiScore.textContent = "0";
+        uiTime.textContent = "60";
+        
+        generateQueue();
+        spawnItem();
+        
+        timerId = setInterval(() => {
+            if(!isPaused) {
+                timeLeft--;
+                uiTime.textContent = timeLeft;
+                if(timeLeft <= 0) gameOver();
+            }
+        }, 1000);
+
+        cancelAnimationFrame(loopId);
+        loop();
+    }
+
+    function togglePause() {
+        if(!isRunning) return;
+        isPaused = !isPaused;
+        
+        if(isPaused) {
+            pauseScore.textContent = score;
+            screenPause.classList.remove('hidden');
+        } else {
+            screenPause.classList.add('hidden');
+            loop(); 
+        }
+    }
+
+    function stopGame() {
+        if(isRunning) gameOver();
+    }
+
+    function resetToMenu() {
+        screenOver.classList.add('hidden');
+        screenPause.classList.add('hidden');
+        screenStart.classList.remove('hidden');
+    }
+
+    function spawnItem() {
+        if(gameItems.length === 0) { gameOver(); return; }
+        
+        currentItem = gameItems.pop();
+        
+        elWord.textContent = currentItem.w;
+        elIcon.textContent = currentItem.e; 
+        
+        itemY = -250; 
+        elItem.style.top = itemY + 'px';
+    }
+
+    function loop() {
+        if(!isRunning) return;
+        if(isPaused) return;
+
+        itemY += currentSpeed;
+        elItem.style.top = itemY + 'px';
+
+        const limit = elGameArea.clientHeight;
+        if(itemY > limit) {
+            flash(false);
+            spawnItem();
+        }
+
+        loopId = requestAnimationFrame(loop);
+    }
+
+    function handleSort(binType) {
+        if(!isRunning || isPaused || !currentItem) return;
+
+        if(currentItem.t === binType) {
+            score++;
+            uiScore.textContent = score;
+            flash(true);
+        } else {
+            flash(false);
+        }
+        spawnItem();
+    }
+
+    function flash(isGood) {
+        elFeedback.style.backgroundColor = isGood ? 'rgba(102, 187, 106, 0.3)' : 'rgba(239, 83, 80, 0.3)';
+        elFeedback.style.opacity = 1;
+        setTimeout(() => {
+            elFeedback.style.opacity = 0;
+        }, 200);
+    }
+
+    function gameOver() {
+        isRunning = false;
+        clearInterval(timerId);
+        cancelAnimationFrame(loopId);
+
+        document.getElementById('final-score').textContent = score;
+        
+        const msg = document.getElementById('final-msg');
+        const emo = document.getElementById('final-emoji');
+        
+        if(score > 30) { msg.textContent = "Super!"; emo.textContent = "🎓"; }
+        else if(score > 10) { msg.textContent = "Bravo!"; emo.textContent = "🌟"; }
+        else { msg.textContent = "Igraj ponovo!"; emo.textContent = "📖"; }
+
+        screenOver.classList.remove('hidden');
+        screenPause.classList.add('hidden');
+    }
+</script>
+</body>
+</html>
